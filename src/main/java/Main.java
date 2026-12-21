@@ -44,10 +44,26 @@ public class Main {
           int bytesRead;
 
           while ((bytesRead = inputStream.read(buffer)) != -1) {
-              socket.getOutputStream().write("+PONG\r\n".getBytes());
+              String request = new String(buffer, 0, bytesRead);
+
+//              *2\r\n$4\r\nECHO\r\n$3\r\nhey\r\n
+
+              String[] parts = request.split("\r\n");
+
+//            ["*2", "$4", "ECHO", "$3", "hey"]
+
+              if (parts[2].equalsIgnoreCase("ECHO")) {
+                  String response = "$%d\r\n%s\r\n".formatted(parts[4].length(), parts[4]);
+
+                  socket.getOutputStream().write(response.getBytes());
+              } else {
+                  socket.getOutputStream().write("+PONG\r\n".getBytes());
+              }
           }
       } catch (IOException e) {
           System.out.println("Client error: " + e.getMessage());
       }
   }
+
+
 }
