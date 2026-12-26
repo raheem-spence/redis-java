@@ -3,8 +3,11 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.ServerSocket;
 import java.net.Socket;
+import java.util.concurrent.ConcurrentHashMap;
 
 public class Main {
+    private static final ConcurrentHashMap<String, String> redisMap = new ConcurrentHashMap<>();
+
   public static void main(String[] args){
     // You can use print statements as follows for debugging, they'll be visible when running tests.
     System.out.println("Logs from your program will appear here!");
@@ -101,21 +104,22 @@ public class Main {
 
                   // .getBytes() - turns a string back into bytes because the mouthpiece, output stream, only takes bytes
                   outputStream.write(response.getBytes());
-              } else if (parts.length > 4 && parts[2].equalsIgnoreCase("PING")) {
+              } else if (parts[2].equalsIgnoreCase("PING")) {
                   outputStream.write("+PONG\r\n".getBytes());
               } else if (parts.length > 4 && parts[2].equalsIgnoreCase("SET")) {
+                  // example: *3\r\n$3\r\nSET\r\n$3\r\nfoo\r\n$3\r\nbar\r\n
+                  redisMap.put(parts[4], parts[6]);
                   outputStream.write("+OK\r\n".getBytes());
               } else if (parts.length > 4 && parts[2].equalsIgnoreCase("GET")) {
 //                  *2\r\n$3\r\nGET\r\n$3\r\nfoo\r\n
-                  String response = "$%d\r\nbar\r\n".formatted(parts[4].getBytes().length);
+                  String response = "$%d\r\n%s\r\n".formatted(redisMap.get(parts[4]).getBytes().length,
+                          redisMap.get(parts[4]));
                   outputStream.write(response.getBytes());
               }
-
           }
       } catch (IOException e) {
           System.out.println("Client error: " + e.getMessage());
       }
   }
-
 
 }
