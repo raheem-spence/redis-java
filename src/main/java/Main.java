@@ -1,5 +1,6 @@
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.OutputStream;
 import java.net.ServerSocket;
 import java.net.Socket;
 
@@ -63,6 +64,7 @@ public class Main {
 
 
           InputStream inputStream = socket.getInputStream();
+          OutputStream outputStream = socket.getOutputStream();
 
 //        buckets for incoming bytes, 1024 is plenty for short commands (arbitrary amount, 1024 is a common default)
           byte[] buffer = new byte[1024];
@@ -94,14 +96,21 @@ public class Main {
 
 //            ["*2", "$4", "ECHO", "$3", "hey"]
 
-              if (parts[2].equalsIgnoreCase("ECHO")) {
-                  String response = "$%d\r\n%s\r\n".formatted(parts[4].length(), parts[4]);
+              if (parts.length > 4 && parts[2].equalsIgnoreCase("ECHO")) {
+                  String response = "$%d\r\n%s\r\n".formatted(parts[4].getBytes().length, parts[4]);
 
                   // .getBytes() - turns a string back into bytes because the mouthpiece, output stream, only takes bytes
-                  socket.getOutputStream().write(response.getBytes());
-              } else {
-                  socket.getOutputStream().write("+PONG\r\n".getBytes());
+                  outputStream.write(response.getBytes());
+              } else if (parts.length > 4 && parts[2].equalsIgnoreCase("PING")) {
+                  outputStream.write("+PONG\r\n".getBytes());
+              } else if (parts.length > 4 && parts[2].equalsIgnoreCase("SET")) {
+                  outputStream.write("+OK\r\n".getBytes());
+              } else if (parts.length > 4 && parts[2].equalsIgnoreCase("GET")) {
+//                  *2\r\n$3\r\nGET\r\n$3\r\nfoo\r\n
+                  String response = "$%d\r\nbar\r\n".formatted(parts[4].getBytes().length);
+                  outputStream.write(response.getBytes());
               }
+
           }
       } catch (IOException e) {
           System.out.println("Client error: " + e.getMessage());
