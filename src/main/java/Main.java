@@ -104,22 +104,30 @@ public class Main {
 
                   // .getBytes() - turns a string back into bytes because the mouthpiece, output stream, only takes bytes
                   outputStream.write(response.getBytes());
-              } else if (parts[2].equalsIgnoreCase("PING")) {
+              } else if (parts.length > 2 && parts[2].equalsIgnoreCase("PING")) {
                   outputStream.write("+PONG\r\n".getBytes());
-              } else if (parts.length > 4 && parts[2].equalsIgnoreCase("SET")) {
+              } else if (parts.length > 6 && parts[2].equalsIgnoreCase("SET")) {
                   // example: *3\r\n$3\r\nSET\r\n$3\r\nfoo\r\n$3\r\nbar\r\n
                   redisMap.put(parts[4], parts[6]);
                   outputStream.write("+OK\r\n".getBytes());
               } else if (parts.length > 4 && parts[2].equalsIgnoreCase("GET")) {
 //                  *2\r\n$3\r\nGET\r\n$3\r\nfoo\r\n
-                  String response = "$%d\r\n%s\r\n".formatted(redisMap.get(parts[4]).getBytes().length,
-                          redisMap.get(parts[4]));
+                  String value = redisMap.get(parts[4]);
+
+                  String response = value != null ? "$%d\r\n%s\r\n".formatted(value.getBytes().length, value):
+                                            "$-1\r\n";
+
                   outputStream.write(response.getBytes());
+              } else {
+                  if (parts.length < 3) {
+                      outputStream.write(("-ERR unknown command\r\n".getBytes()));
+                  } else {
+                      outputStream.write(("-ERR unknown command '%s'\r\n".formatted(parts[2]).getBytes()));
+                  }
               }
           }
       } catch (IOException e) {
           System.out.println("Client error: " + e.getMessage());
       }
   }
-
 }
