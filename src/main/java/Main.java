@@ -116,23 +116,20 @@ public class Main {
               } else if (parts.length > 2 && parts[2].equalsIgnoreCase("PING")) {
                   outputStream.write("+PONG\r\n".getBytes());
               } else if (parts.length > 6 && parts[2].equalsIgnoreCase("SET")) {
+                  // example: *3\r\n$3\r\nSET\r\n$3\r\nfoo\r\n$3\r\nbar\r\n
+                  // no expiry
+                  redisMap.put(parts[4], new RedisValue(parts[6], -1));
+                  outputStream.write("+OK\r\n".getBytes());
 
-                  if (!parts[8].isEmpty()) {
-                      // example: *5\r\n$3\r\nSET\r\n$3\r\nfoo\r\n$3\r\nbar\r\n$2\r\nEX\r\n$2\r\n10\r\n
-                      long expiryNumber = parts[8].equalsIgnoreCase("PX") ?
-                              Long.parseLong(parts[10]) : Long.parseLong(parts[10]) * 1000;
+              } else if (parts.length > 8 && parts[2].equalsIgnoreCase("SET")) {
+                  // example: *5\r\n$3\r\nSET\r\n$3\r\nfoo\r\n$3\r\nbar\r\n$2\r\nEX\r\n$2\r\n10\r\n
+                  long expiryNumber = parts[8].equalsIgnoreCase("PX") ?
+                          Long.parseLong(parts[10]) : Long.parseLong(parts[10]) * 1000;
 
-                      long expiry = expiryNumber + System.currentTimeMillis();
+                  long expiry = expiryNumber + System.currentTimeMillis();
 
-                      redisMap.put(parts[4], new RedisValue(parts[6], expiry));
-                      outputStream.write("+OK\r\n".getBytes());
-
-                  } else {
-                      // example: *3\r\n$3\r\nSET\r\n$3\r\nfoo\r\n$3\r\nbar\r\n
-                      // no expiry
-                      redisMap.put(parts[4], new RedisValue(parts[6], -1));
-                      outputStream.write("+OK\r\n".getBytes());
-                  }
+                  redisMap.put(parts[4], new RedisValue(parts[6], expiry));
+                  outputStream.write("+OK\r\n".getBytes());
 
               } else if (parts.length > 4 && parts[2].equalsIgnoreCase("GET")) {
 //                  *2\r\n$3\r\nGET\r\n$3\r\nfoo\r\n
