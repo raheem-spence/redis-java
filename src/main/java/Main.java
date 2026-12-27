@@ -8,7 +8,7 @@ import java.util.concurrent.ConcurrentHashMap;
 public class Main {
     private static final ConcurrentHashMap<String, RedisValue> redisMap = new ConcurrentHashMap<>();
 
-    public record RedisValue(String value, long currentTimeMs){};
+    public record RedisValue(String value, long expiresAtMs){};
     /* example in hashmap:
         foo is the key, bar is the string value and 100 is the expiry in ms
         { foo: (bar, 100) }
@@ -115,7 +115,7 @@ public class Main {
                   outputStream.write(response.getBytes());
               } else if (parts.length > 2 && parts[2].equalsIgnoreCase("PING")) {
                   outputStream.write("+PONG\r\n".getBytes());
-              } else if (parts.length > 8 && parts[2].equalsIgnoreCase("SET")) {
+              } else if (parts.length > 10 && parts[2].equalsIgnoreCase("SET")) {
                   // example: *5\r\n$3\r\nSET\r\n$3\r\nfoo\r\n$3\r\nbar\r\n$2\r\nEX\r\n$2\r\n10\r\n
                   long expiryNumber = parts[8].equalsIgnoreCase("PX") ?
                           Long.parseLong(parts[10]) : Long.parseLong(parts[10]) * 1000;
@@ -134,18 +134,18 @@ public class Main {
 
               } else if (parts.length > 4 && parts[2].equalsIgnoreCase("GET")) {
 //                  *2\r\n$3\r\nGET\r\n$3\r\nfoo\r\n
-                  RedisValue value = redisMap.get(parts[4]);
+                  RedisValue entry = redisMap.get(parts[4]);
 
                   String response = "";
 
-                  if (value.currentTimeMs == -1) {
-                      response = "$%d\r\n%s\r\n".formatted(value.value.getBytes().length, value.value);
-                  } else if (value.currentTimeMs < System.currentTimeMillis()) {
+                  if (entry == null) {
+                      response = "$-1\r\n";
+                  } else if (entry.expiresAtMs != -1 && entry.expiresAtMs < System.currentTimeMillis()) {
                       // send back the null bulk string if expired and remove object from hashmap
-                      redisMap.remove(parts[4]);
+                      redisMap.remove(parts[4], entry);
                       response = "$-1\r\n";
                   } else {
-                      response = "$%d\r\n%s\r\n".formatted(value.value.getBytes().length, value.value);
+                      response = "$%d\r\n%s\r\n".formatted(entry.value.getBytes().length, entry.value);
                   }
 
                   outputStream.write(response.getBytes());
