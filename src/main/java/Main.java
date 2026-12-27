@@ -125,6 +125,7 @@ public class Main {
                       long expiry = expiryNumber + System.currentTimeMillis();
 
                       redisMap.put(parts[4], new RedisValue(parts[6], expiry));
+                      outputStream.write("+OK\r\n".getBytes());
 
                   } else {
                       // example: *3\r\n$3\r\nSET\r\n$3\r\nfoo\r\n$3\r\nbar\r\n
