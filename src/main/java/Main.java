@@ -141,12 +141,12 @@ public class Main {
                   String response = "";
 
 
-                  if (value.currentTimeMs == -1) {
-                      response = "$%d\r\n%s\r\n".formatted(value.value.getBytes().length, value.value);
-                  } else if (value.currentTimeMs < System.currentTimeMillis()) {
+                  if (value.currentTimeMs < System.currentTimeMillis()) {
                       // send back the null bulk string if expired and remove object from hashmap
                       redisMap.remove(parts[4]);
                       response = "$-1\r\n";
+                  } else {
+                      response = "$%d\r\n%s\r\n".formatted(value.value.getBytes().length, value.value);
                   }
 
                   outputStream.write(response.getBytes());
