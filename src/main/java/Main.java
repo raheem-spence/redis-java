@@ -123,6 +123,7 @@ public class Main {
                   long expiry = expiryNumber + System.currentTimeMillis();
 
                   redisMap.put(parts[4], new RedisValue(parts[6], expiry));
+                  System.out.println(redisMap.get(parts[4]));
                   outputStream.write("+OK\r\n".getBytes());
 
               } else if (parts.length > 6 && parts[2].equalsIgnoreCase("SET")) {
