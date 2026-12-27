@@ -6,7 +6,16 @@ import java.net.Socket;
 import java.util.concurrent.ConcurrentHashMap;
 
 public class Main {
-    private static final ConcurrentHashMap<String, String> redisMap = new ConcurrentHashMap<>();
+    private static final ConcurrentHashMap<String, RedisValue> redisMap = new ConcurrentHashMap<>();
+
+    public record RedisValue(String value, long currentTimeMs){};
+    /* example in hashmap:
+        foo is the key, bar is the string value and 100 is the expiry in ms
+        { foo: (bar, 100) }
+     */
+
+
+
 
   public static void main(String[] args){
     // You can use print statements as follows for debugging, they'll be visible when running tests.
@@ -107,15 +116,37 @@ public class Main {
               } else if (parts.length > 2 && parts[2].equalsIgnoreCase("PING")) {
                   outputStream.write("+PONG\r\n".getBytes());
               } else if (parts.length > 6 && parts[2].equalsIgnoreCase("SET")) {
-                  // example: *3\r\n$3\r\nSET\r\n$3\r\nfoo\r\n$3\r\nbar\r\n
-                  redisMap.put(parts[4], parts[6]);
-                  outputStream.write("+OK\r\n".getBytes());
+
+                  if (!parts[8].isEmpty()) {
+                      // example: *5\r\n$3\r\nSET\r\n$3\r\nfoo\r\n$3\r\nbar\r\n$2\r\nEX\r\n$2\r\n10\r\n
+                      long expiryNumber = parts[8].equalsIgnoreCase("PX") ?
+                              Long.parseLong(parts[10]) : Long.parseLong(parts[10]) * 1000;
+
+                      long expiry = expiryNumber + System.currentTimeMillis();
+
+                      redisMap.put(parts[4], new RedisValue(parts[6], expiry));
+
+                  } else {
+                      // example: *3\r\n$3\r\nSET\r\n$3\r\nfoo\r\n$3\r\nbar\r\n
+                      // no expiry
+                      redisMap.put(parts[4], new RedisValue(parts[6], -1));
+                      outputStream.write("+OK\r\n".getBytes());
+                  }
+
               } else if (parts.length > 4 && parts[2].equalsIgnoreCase("GET")) {
 //                  *2\r\n$3\r\nGET\r\n$3\r\nfoo\r\n
-                  String value = redisMap.get(parts[4]);
+                  RedisValue value = redisMap.get(parts[4]);
 
-                  String response = value != null ? "$%d\r\n%s\r\n".formatted(value.getBytes().length, value):
-                                            "$-1\r\n";
+                  String response = "";
+
+
+                  if (value.currentTimeMs == -1) {
+                      response = "$%d\r\n%s\r\n".formatted(value.value.getBytes().length, value.value);
+                  } else if (value.currentTimeMs < System.currentTimeMillis()) {
+                      // send back the null bulk string if expired and remove object from hashmap
+                      redisMap.remove(parts[4]);
+                      response = "$-1\r\n";
+                  }
 
                   outputStream.write(response.getBytes());
               } else {
