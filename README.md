@@ -16,12 +16,12 @@ $ ./your_program.sh
 # terminal 2
 $ redis-cli PING
 PONG
-$ redis-cli SET temp hello PX 5000
+$ redis-cli SET chocolate milkshake PX 5000
 OK
-$ redis-cli GET temp
-"hello"
+$ redis-cli GET chocolate
+"milkshake"
 # wait 5 seconds
-$ redis-cli GET temp
+$ redis-cli GET chocolate
 (nil)
 ```
 
