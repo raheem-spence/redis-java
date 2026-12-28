@@ -1,33 +1,55 @@
-[![progress-banner](https://backend.codecrafters.io/progress/redis/6106d2ae-b811-4194-aed4-30104c832c61)](https://app.codecrafters.io/users/raheem-spence?r=2qF)
+# Mini Redis
+A miniature in-memory key-value data store built in Java that works with the real `redis-cli`.
 
-This is a starting point for Java solutions to the
-["Build Your Own Redis" Challenge](https://codecrafters.io/challenges/redis).
+## Features
+Supports the following:
+- Many clients connecting at once
+- PING
+- ECHO
+- SET and GET with expiry
 
-In this challenge, you'll build a toy Redis clone that's capable of handling
-basic commands like `PING`, `SET` and `GET`. Along the way we'll learn about
-event loops, the Redis protocol and more.
+## How to run
+```
+# terminal 1
+$ ./your_program.sh
 
-**Note**: If you're viewing this repo on GitHub, head over to
-[codecrafters.io](https://codecrafters.io) to try the challenge.
-
-# Passing the first stage
-
-The entry point for your Redis implementation is in `src/main/java/Main.java`.
-Study and uncomment the relevant code, then run the command below to execute the
-tests on our servers:
-
-```sh
-codecrafters submit
+# terminal 2
+$ redis-cli PING
+PONG
+$ redis-cli SET temp hello PX 5000
+OK
+$ redis-cli GET temp
+"hello"
+# wait 5 seconds
+$ redis-cli GET temp
+(nil)
 ```
 
-That's all!
+## How it works
+- Connections:
+  - ServerSocket acts as the front door listening for client connection requests with accept() and hands each client connection a Socket and their own thread to handle requests
+    
+- Parsing:
+  - The RESP (Redis Serialization Protocol) array is split into parts on the `\r\n` (CRLF) delimiter
+  - The command sits at parts[2] and the arguments sit every 2 indices away
+      ```
+      RESP:  *3\r\n$3\r\nSET\r\n$3\r\nfoo\r\n$3\r\nbar\r\n
+      parts: ["*3", "$3", "SET", "$3", "foo", "$3", "bar"]
+      ```
+      
+- Storage:
+  - ConcurrentHashMap is used because it's thread-safe meaning it allows multiple threads to read and write simultaneously without corrupting any data.
+    
+- Expiry:
+  - The ConcurrentHashMap stores strings as keys and Java records as values which contain two fields: the value as string, and the expires-at which is the current time in milliseconds + PX (or EX for seconds which is converted into milliseconds).
+  - Keys with no expiry store `-1`
+  - The expiry is checked when fetching a value using GET.
+  - If an object in the ConcurrentHashMap has expired, it is removed using remove(Object key, Object value) instead of remove(Object key) so it only removes the exact entry that was checked so a new SET from another client at the same moment isn't wiped out.
 
-# Stage 2 & beyond
+## What I'd add next
+- an event loop instead of thread-per-client
+- a real RESP parser for partial reads
+- persistence
 
-Note: This section is for stages 2 and beyond.
-
-1. Ensure you have `mvn` installed locally
-1. Run `./your_program.sh` to run your Redis server, which is implemented in
-   `src/main/java/Main.java`.
-1. Run `codecrafters submit` to submit your solution to CodeCrafters. Test
-   output will be streamed to your terminal.
+## Built with
+Java, CodeCrafters "Build Your Own Redis" challenge
